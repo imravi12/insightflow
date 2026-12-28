@@ -1,112 +1,90 @@
+# InsightFlow — Business Analytics Dashboard
 
-# InsightFlow – Business Analytics Dashboard
+[![CI](https://github.com/imravi12/insightflow/actions/workflows/ci.yml/badge.svg)](https://github.com/imravi12/insightflow/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-InsightFlow is a responsive business analytics dashboard built with React, TypeScript and Tailwind CSS. It provides an interactive interface for monitoring business performance, managing customers and products, reviewing transactions and exporting reports.
+InsightFlow is a responsive SaaS business analytics dashboard built with **React 19, TypeScript, Tailwind CSS v4, Recharts, and Zustand**. It provides interactive KPI monitoring, multi-currency synchronization, revenue charts, customer and product CRUD workflows, transaction sorting/filtering, and CSV exports.
 
-## Features
+**Live Application:** [https://insightflows.vercel.app/dashboard](https://insightflows.vercel.app/dashboard)
 
-- Interactive business dashboard
-- Revenue and sales analytics with charts
-- Customer management with CRUD operations
-- Product and inventory management
-- Transaction search, filtering and sorting
-- Pagination for data tables
-- CSV export for transactions and reports
-- Reports with date-range filters
-- Settings management with browser persistence
-- Dark mode
-- Responsive dashboard layout
-- LocalStorage persistence for selected application data
+---
+
+## Key Features
+
+- **Interactive Analytics & Year Switcher:** Monthly revenue vs. expense area charts, channel breakdowns, and `2025` / `2026` comparison views powered by Recharts.
+- **Global Currency & Profile Sync:** Persisted Zustand settings store (`USD`, `INR`, `EUR`, `GBP`, profile name/initials) updating all KPIs, charts, tables, and the navbar in real time.
+- **Customer & Product Management (CRUD):** Add, edit, delete, search, filter, and paginate records with accessible labels, inline validation errors, and `localStorage` persistence.
+- **Transactions & Reports:** Numeric amount sorting, status filters, column-toggling report views (`All Reports`, `Revenue Report`, `Orders Report`), and instant CSV downloads.
+- **Responsive Navigation & Theme:** Slide-over mobile navigation drawer, sticky desktop sidebar, interactive notifications popover, and persisted Light/Dark mode.
+
+---
 
 ## Tech Stack
 
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- React Router DOM
-- Zustand
-- Recharts
-- Axios
-- React Hook Form
-- Zod
-- Lucide React
+| Layer | Technologies |
+|---|---|
+| **Core** | React 19, TypeScript, Vite |
+| **UI & Styling** | Tailwind CSS v4, Lucide React |
+| **Charts & State** | Recharts, Zustand (persisted settings & theme stores), React Router DOM |
+| **Tooling & CI** | ESLint 10, `tsc`, GitHub Actions, Vercel |
 
-## Installation
-
-Clone the repository:
-
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-```
-
-Navigate to the project:
-
-```bash
-cd insightflow
-```
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Start the development server:
-
-```bash
-npm run dev
-```
-
-Create a production build:
-
-```bash
-npm run build
-```
+---
 
 ## Project Structure
 
 ```text
-src/
-├── components/
-├── data/
-├── layouts/
-├── pages/
-├── store/
-├── App.tsx
-├── index.css
-└── main.tsx
+insightflow/
+├── .github/workflows/ci.yml
+├── public/
+├── src/
+│   ├── components/            # Navbar, Sidebar, RevenueChart, StatCard
+│   ├── data/                  # Dashboard, customer, and product datasets
+│   ├── layouts/               # Responsive DashboardLayout
+│   ├── pages/                 # Dashboard, Analytics, Customers, Transactions, Products, Reports, Settings
+│   ├── store/                 # Zustand persisted theme & settings stores
+│   ├── utils/                 # Currency formatters & CSV export helper
+│   ├── App.tsx
+│   └── main.tsx
+└── LICENSE
 ```
+
+---
 
 ## Application Pages
 
 | Page | Description |
 |---|---|
-| Dashboard | Business overview and key metrics |
-| Analytics | Revenue and performance charts |
-| Customers | Customer management |
-| Transactions | Transaction management |
-| Products | Product and inventory management |
-| Reports | Business reports and CSV export |
-| Settings | Profile and application preferences |
+| `/dashboard` | KPI overview, year-switchable revenue chart, recent transactions modal & CSV export |
+| `/analytics` | Period-based (`7d`, `30d`, `12m`) revenue, expense, channel, and category charts |
+| `/customers` | Customer CRUD with inline validation, status filter, and pagination |
+| `/transactions` | Searchable, filterable, numerically sortable ledger with CSV export |
+| `/products` | Inventory KPIs, currency-synced pricing, category filter, and CRUD modal |
+| `/reports` | Date-range metrics, column filtering (`Revenue` / `Orders`), and CSV export |
+| `/settings` | Account profile, global currency (`USD`/`INR`/`EUR`/`GBP`), timezone, and alert preferences |
 
-## Data and Persistence
+---
 
-This portfolio version uses sample analytics data for demonstration. Customer, product, theme and settings data use browser-side persistence where implemented.
+## Local Setup
 
-It does not currently use a production backend or live business data.
+```bash
+git clone https://github.com/imravi12/insightflow.git
+cd insightflow
+npm install
+npm run dev
+```
 
-## Future Improvements
+### Verification Scripts
 
-- Backend API integration
-- Authentication and authorization
-- Real-time analytics
-- Database integration
-- Advanced report generation
-- Role-based access control
+```bash
+npm run lint     # ESLint checks
+npm run build    # TypeScript check + Vite production build
+```
+
+---
 
 ## Author
 
-Ravi
-
-Frontend / MERN Stack Developer
+**Ravikant Kumar** — Full-Stack MERN & TypeScript Developer
+- Portfolio: [https://ravikantkumar-portfolio.vercel.app](https://ravikantkumar-portfolio.vercel.app)
+- GitHub: [https://github.com/imravi12](https://github.com/imravi12)
+- LinkedIn: [https://linkedin.com/in/Ravi1201](https://linkedin.com/in/Ravi1201)
