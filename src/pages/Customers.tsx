@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Search,
@@ -56,6 +56,7 @@ export default function Customers() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [formError, setFormError] = useState("");
 
   // Persist current page
   const [currentPage, setCurrentPage] = useState(() => {
@@ -77,11 +78,6 @@ export default function Customers() {
   useEffect(() => {
     localStorage.setItem(STATUS_KEY, statusFilter);
   }, [statusFilter]);
-
-  // Save current page
-  useEffect(() => {
-    localStorage.setItem(PAGE_KEY, String(currentPage));
-  }, [currentPage]);
 
   // Filter customers
   const filteredCustomers = useMemo(() => {
@@ -109,12 +105,10 @@ export default function Customers() {
 
   const safePage = Math.min(currentPage, totalPages);
 
-  // Correct page if filtering or deletion makes it invalid
+  // Save current page
   useEffect(() => {
-    if (currentPage !== safePage) {
-      setCurrentPage(safePage);
-    }
-  }, [currentPage, safePage]);
+    localStorage.setItem(PAGE_KEY, String(safePage));
+  }, [safePage]);
 
   const paginatedCustomers = filteredCustomers.slice(
     (safePage - 1) * itemsPerPage,
@@ -132,6 +126,7 @@ export default function Customers() {
   const openAddModal = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setFormError("");
     setIsModalOpen(true);
   };
 
@@ -147,6 +142,7 @@ export default function Customers() {
       status: customer.status,
     });
 
+    setFormError("");
     setIsModalOpen(true);
   };
 
@@ -155,6 +151,7 @@ export default function Customers() {
     setIsModalOpen(false);
     setEditingId(null);
     setForm(emptyForm);
+    setFormError("");
   };
 
   // Submit form
@@ -170,7 +167,7 @@ export default function Customers() {
     );
 
     if (emailExists) {
-      alert("A customer with this email already exists.");
+      setFormError("A customer with this email already exists.");
       return;
     }
 
@@ -377,17 +374,19 @@ export default function Customers() {
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={() => openEditModal(customer)}
                         aria-label={`Edit ${customer.name}`}
-                        className="rounded-lg p-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10"
                       >
                         <Pencil size={17} />
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => deleteCustomer(customer.id)}
                         aria-label={`Delete ${customer.name}`}
-                        className="rounded-lg p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
                       >
                         <Trash2 size={17} />
                       </button>
@@ -428,9 +427,10 @@ export default function Customers() {
 
           <div className="flex items-center gap-3">
             <button
+              type="button"
               disabled={safePage === 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500 disabled:opacity-40 dark:border-slate-700"
+              onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+              className="min-h-10 rounded-lg border border-slate-200 px-3.5 py-2 text-sm text-slate-500 disabled:opacity-40 dark:border-slate-700"
             >
               Previous
             </button>
@@ -440,11 +440,12 @@ export default function Customers() {
             </span>
 
             <button
+              type="button"
               disabled={safePage === totalPages}
               onClick={() =>
-                setCurrentPage((p) => Math.min(totalPages, p + 1))
+                setCurrentPage(Math.min(totalPages, safePage + 1))
               }
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500 disabled:opacity-40 dark:border-slate-700"
+              className="min-h-10 rounded-lg border border-slate-200 px-3.5 py-2 text-sm text-slate-500 disabled:opacity-40 dark:border-slate-700"
             >
               Next
             </button>
@@ -476,6 +477,15 @@ export default function Customers() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {formError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400"
+                >
+                  {formError}
+                </p>
+              )}
+
               <FormField
                 label="Full Name"
                 value={form.name}
@@ -514,11 +524,15 @@ export default function Customers() {
               />
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                <label
+                  htmlFor="customer-status"
+                  className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
                   Customer Status
                 </label>
 
                 <select
+                  id="customer-status"
                   value={form.status}
                   onChange={(e) =>
                     setForm((previous) => ({
@@ -600,13 +614,19 @@ function FormField({
   onChange: (value: string) => void;
   type?: string;
 }) {
+  const inputId = useId();
+
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+      <label
+        htmlFor={inputId}
+        className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
+      >
         {label}
       </label>
 
       <input
+        id={inputId}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}

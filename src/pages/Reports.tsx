@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import {
   FileText,
-  IndianRupee,
+  DollarSign,
   ShoppingCart,
   Users,
   Package,
@@ -10,6 +10,8 @@ import {
   TrendingUp,
   CalendarDays,
 } from "lucide-react";
+import { useSettingsStore } from "../store/settingsStore";
+import { downloadCsv, formatCurrency } from "../utils/formatters";
 
 type Period = "7d" | "30d" | "12m";
 
@@ -76,21 +78,18 @@ const reportData: Record<
   },
 };
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-
 const formatNumber = (number: number) =>
-  new Intl.NumberFormat("en-IN").format(number);
+  new Intl.NumberFormat("en-US").format(number);
 
 export default function Reports() {
   const [period, setPeriod] = useState<Period>("30d");
   const [reportType, setReportType] = useState("All Reports");
+  const { settings } = useSettingsStore();
 
+  const fmt = (amount: number) => formatCurrency(amount, settings.currency);
   const data = reportData[period];
+  const showRevenue = reportType !== "Orders Report";
+  const showOrders = reportType !== "Revenue Report";
 
   const growth = useMemo(
     () =>
@@ -98,54 +97,38 @@ export default function Reports() {
     [data]
   );
 
-  const reportRows = useMemo(
-    () =>
-      data.monthly.filter((item) => {
-        if (reportType === "Revenue Report") return item.revenue > 0;
-        if (reportType === "Orders Report") return item.orders > 0;
-        return true;
-      }),
-    [data, reportType]
-  );
+  const reportRows = data.monthly;
 
   const downloadCSV = () => {
-    const rows = [
-      ["Period", "Revenue (INR)", "Orders"],
-      ...reportRows.map((item) => [
-        item.month,
-        String(item.revenue),
-        String(item.orders),
-      ]),
-      [],
-      ["Total Revenue", String(data.revenue), ""],
-      ["Total Orders", String(data.orders), ""],
-      ["Customers", String(data.customers), ""],
-      ["Products", String(data.products), ""],
+    const header = [
+      "Period",
+      ...(showRevenue ? [`Revenue (${settings.currency})`] : []),
+      ...(showOrders ? ["Orders"] : []),
     ];
 
-    const csv = rows
-      .map((row) =>
-        row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(",")
-      )
-      .join("\n");
+    const rows: (string | number)[][] = [
+      header,
+      ...reportRows.map((item) => [
+        item.month,
+        ...(showRevenue ? [item.revenue] : []),
+        ...(showOrders ? [item.orders] : []),
+      ]),
+      [],
+      ...(showRevenue ? [["Total Revenue", data.revenue]] : []),
+      ...(showOrders ? [["Total Orders", data.orders]] : []),
+      ["Customers", data.customers],
+      ["Products", data.products],
+    ];
 
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = `insightflow-report-${period}.csv`;
-    link.click();
-
-    URL.revokeObjectURL(url);
+    downloadCsv(`insightflow-report-${period}.csv`, rows);
   };
 
   const metrics = [
     {
       title: "Total Revenue",
-      value: formatCurrency(data.revenue),
+      value: fmt(data.revenue),
       change: `${growth >= 0 ? "+" : ""}${growth.toFixed(1)}%`,
-      icon: IndianRupee,
+      icon: DollarSign,
       iconBg: "bg-indigo-100 dark:bg-indigo-500/10",
       iconColor: "text-indigo-600 dark:text-indigo-400",
     },
@@ -269,6 +252,7 @@ export default function Reports() {
             </div>
 
             <select
+              aria-label="Filter report type"
               value={reportType}
               onChange={(event) => setReportType(event.target.value)}
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none dark:border-slate-700 dark:bg-slate-800"
@@ -284,8 +268,8 @@ export default function Reports() {
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase text-slate-400 dark:border-slate-800">
                   <th className="pb-3 pr-4">Period</th>
-                  <th className="pb-3 pr-4">Revenue</th>
-                  <th className="pb-3 text-right">Orders</th>
+                  {showRevenue && <th className="pb-3 pr-4">Revenue</th>}
+                  {showOrders && <th className="pb-3 text-right">Orders</th>}
                 </tr>
               </thead>
               <tbody>
@@ -295,12 +279,16 @@ export default function Reports() {
                     className="border-b border-slate-100 last:border-0 dark:border-slate-800"
                   >
                     <td className="py-4 pr-4 font-medium">{item.month}</td>
-                    <td className="py-4 pr-4 text-slate-600 dark:text-slate-300">
-                      {formatCurrency(item.revenue)}
-                    </td>
-                    <td className="py-4 text-right text-slate-600 dark:text-slate-300">
-                      {formatNumber(item.orders)}
-                    </td>
+                    {showRevenue && (
+                      <td className="py-4 pr-4 text-slate-600 dark:text-slate-300">
+                        {fmt(item.revenue)}
+                      </td>
+                    )}
+                    {showOrders && (
+                      <td className="py-4 text-right text-slate-600 dark:text-slate-300">
+                        {formatNumber(item.orders)}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -330,7 +318,7 @@ export default function Reports() {
                 Average order value
               </p>
               <p className="mt-1 text-xl font-bold">
-                {formatCurrency(data.revenue / data.orders)}
+                {fmt(data.revenue / data.orders)}
               </p>
             </div>
 
@@ -339,7 +327,7 @@ export default function Reports() {
                 Revenue per customer
               </p>
               <p className="mt-1 text-xl font-bold">
-                {formatCurrency(data.revenue / data.customers)}
+                {fmt(data.revenue / data.customers)}
               </p>
             </div>
 

@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   Search,
@@ -10,7 +10,7 @@ import {
   Package,
   Boxes,
   AlertTriangle,
-  IndianRupee,
+  DollarSign,
   Image as ImageIcon,
 } from "lucide-react";
 
@@ -19,6 +19,8 @@ import {
   productCategories,
   type Product,
 } from "../data/productData";
+import { useSettingsStore } from "../store/settingsStore";
+import { formatCurrency, getCurrencySymbol } from "../utils/formatters";
 
 const STORAGE_KEY = "insightflow_products";
 const CATEGORY_KEY = "insightflow_product_category";
@@ -55,9 +57,11 @@ export default function Products() {
     return Number.isInteger(saved) && saved > 0 ? saved : 1;
   });
 
+  const { settings } = useSettingsStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [formError, setFormError] = useState("");
 
   const itemsPerPage = 5;
 
@@ -70,11 +74,6 @@ export default function Products() {
   useEffect(() => {
     localStorage.setItem(CATEGORY_KEY, categoryFilter);
   }, [categoryFilter]);
-
-  // Persist pagination
-  useEffect(() => {
-    localStorage.setItem(PAGE_KEY, String(currentPage));
-  }, [currentPage]);
 
   // Filter products
   const filteredProducts = useMemo(() => {
@@ -102,11 +101,10 @@ export default function Products() {
 
   const safePage = Math.min(currentPage, totalPages);
 
+  // Persist pagination
   useEffect(() => {
-    if (currentPage !== safePage) {
-      setCurrentPage(safePage);
-    }
-  }, [currentPage, safePage]);
+    localStorage.setItem(PAGE_KEY, String(safePage));
+  }, [safePage]);
 
   const paginatedProducts = filteredProducts.slice(
     (safePage - 1) * itemsPerPage,
@@ -132,6 +130,7 @@ export default function Products() {
   const openAddModal = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setFormError("");
     setIsModalOpen(true);
   };
 
@@ -148,6 +147,7 @@ export default function Products() {
       description: product.description,
     });
 
+    setFormError("");
     setIsModalOpen(true);
   };
 
@@ -156,6 +156,7 @@ export default function Products() {
     setIsModalOpen(false);
     setEditingId(null);
     setForm(emptyForm);
+    setFormError("");
   };
 
   // Save product
@@ -166,12 +167,12 @@ export default function Products() {
     const stock = Number(form.stock);
 
     if (!Number.isFinite(price) || price < 0) {
-      alert("Please enter a valid product price.");
+      setFormError("Please enter a valid product price.");
       return;
     }
 
     if (!Number.isInteger(stock) || stock < 0) {
-      alert("Stock must be a whole number greater than or equal to zero.");
+      setFormError("Stock must be a whole number greater than or equal to zero.");
       return;
     }
 
@@ -184,7 +185,7 @@ export default function Products() {
     );
 
     if (duplicateProduct) {
-      alert("A product with this name already exists.");
+      setFormError("A product with this name already exists.");
       return;
     }
 
@@ -280,10 +281,8 @@ export default function Products() {
 
         <Stat
           title="Inventory Value"
-          value={`₹${inventoryValue.toLocaleString("en-IN", {
-            maximumFractionDigits: 2,
-          })}`}
-          icon={<IndianRupee size={20} />}
+          value={formatCurrency(inventoryValue, settings.currency, 2)}
+          icon={<DollarSign size={20} />}
         />
       </div>
 
@@ -397,7 +396,7 @@ export default function Products() {
                     </td>
 
                     <td className="px-5 py-4 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                      ₹{product.price.toFixed(2)}
+                      {formatCurrency(product.price, settings.currency, 2)}
                     </td>
 
                     <td className="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
@@ -421,17 +420,19 @@ export default function Products() {
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-2">
                         <button
+                          type="button"
                           onClick={() => openEditModal(product)}
                           aria-label={`Edit ${product.name}`}
-                          className="rounded-lg p-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10"
                         >
                           <Pencil size={17} />
                         </button>
 
                         <button
+                          type="button"
                           onClick={() => deleteProduct(product.id)}
                           aria-label={`Delete ${product.name}`}
-                          className="rounded-lg p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
                         >
                           <Trash2 size={17} />
                         </button>
@@ -473,11 +474,12 @@ export default function Products() {
 
           <div className="flex items-center gap-3">
             <button
+              type="button"
               disabled={safePage === 1}
               onClick={() =>
-                setCurrentPage((p) => Math.max(1, p - 1))
+                setCurrentPage(Math.max(1, safePage - 1))
               }
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500 disabled:opacity-40 dark:border-slate-700"
+              className="min-h-10 rounded-lg border border-slate-200 px-3.5 py-2 text-sm text-slate-500 disabled:opacity-40 dark:border-slate-700"
             >
               Previous
             </button>
@@ -487,11 +489,12 @@ export default function Products() {
             </span>
 
             <button
+              type="button"
               disabled={safePage === totalPages}
               onClick={() =>
-                setCurrentPage((p) => Math.min(totalPages, p + 1))
+                setCurrentPage(Math.min(totalPages, safePage + 1))
               }
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500 disabled:opacity-40 dark:border-slate-700"
+              className="min-h-10 rounded-lg border border-slate-200 px-3.5 py-2 text-sm text-slate-500 disabled:opacity-40 dark:border-slate-700"
             >
               Next
             </button>
@@ -523,6 +526,15 @@ export default function Products() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {formError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400"
+                >
+                  {formError}
+                </p>
+              )}
+
               <FormField
                 label="Product Name"
                 value={form.name}
@@ -536,11 +548,15 @@ export default function Products() {
               />
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                <label
+                  htmlFor="product-category"
+                  className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
                   Category
                 </label>
 
                 <select
+                  id="product-category"
                   value={form.category}
                   onChange={(e) =>
                     setForm((previous) => ({
@@ -560,7 +576,7 @@ export default function Products() {
 
               <div className="grid grid-cols-2 gap-3">
                 <FormField
-                  label="Price (₹)"
+                  label={`Price (${getCurrencySymbol(settings.currency)})`}
                   value={form.price}
                   placeholder="0.00"
                   type="number"
@@ -620,11 +636,15 @@ export default function Products() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                <label
+                  htmlFor="product-description"
+                  className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
                   Description
                 </label>
 
                 <textarea
+                  id="product-description"
                   value={form.description}
                   onChange={(e) =>
                     setForm((previous) => ({
@@ -705,13 +725,19 @@ function FormField({
   onChange: (value: string) => void;
   type?: string;
 }) {
+  const inputId = useId();
+
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+      <label
+        htmlFor={inputId}
+        className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
+      >
         {label}
       </label>
 
       <input
+        id={inputId}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}

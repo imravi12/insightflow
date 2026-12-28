@@ -8,10 +8,13 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 import { transactions } from "../data/dashboardData";
+import { useSettingsStore } from "../store/settingsStore";
+import { downloadCsv, formatCurrency } from "../utils/formatters";
 
 type Status = "Completed" | "Pending" | "Failed";
 
 export default function Transactions() {
+  const { settings } = useSettingsStore();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
@@ -36,8 +39,8 @@ export default function Transactions() {
       })
       .sort((a, b) => {
         return sortOrder === "asc"
-          ? a.amount.localeCompare(b.amount, undefined, { numeric: true })
-          : b.amount.localeCompare(a.amount, undefined, { numeric: true });
+          ? a.amount - b.amount
+          : b.amount - a.amount;
       });
   }, [search, status, sortOrder]);
 
@@ -95,35 +98,20 @@ export default function Transactions() {
         </div>
 
         <button
+          type="button"
           onClick={() => {
-            const headers = ["ID", "Customer", "Email", "Amount", "Status", "Date"];
-            const rows = filteredTransactions.map((item) => [
-              item.id,
-              item.customer,
-              item.email,
-              item.amount,
-              item.status,
-              item.date,
+            downloadCsv("insightflow-transactions.csv", [
+              ["ID", "Customer", "Email", "Amount", "Payment Method", "Status", "Date"],
+              ...filteredTransactions.map((item) => [
+                item.id,
+                item.customer,
+                item.email,
+                formatCurrency(item.amount, settings.currency, 2),
+                item.paymentMethod,
+                item.status,
+                item.date,
+              ]),
             ]);
-
-            const csv = [headers, ...rows]
-              .map((row) =>
-                row.map((value) => `"${value.replace(/"/g, '""')}"`).join(",")
-              )
-              .join("\n");
-
-            const blob = new Blob([csv], {
-              type: "text/csv;charset=utf-8;",
-            });
-
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-
-            link.href = url;
-            link.download = "insightflow-transactions.csv";
-            link.click();
-
-            URL.revokeObjectURL(url);
           }}
           className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
         >
@@ -170,8 +158,9 @@ export default function Transactions() {
 
                 <th className="px-5 py-4">
                   <button
+                    type="button"
                     onClick={toggleSort}
-                    className="flex items-center gap-2 font-semibold"
+                    className="flex items-center gap-2 font-semibold uppercase"
                   >
                     Amount
                     <ArrowUpDown size={14} />
@@ -206,7 +195,7 @@ export default function Transactions() {
                   </td>
 
                   <td className="px-5 py-4 text-sm font-semibold text-slate-800 dark:text-white">
-                    {item.amount}
+                    {formatCurrency(item.amount, settings.currency, 2)}
                   </td>
 
                   <td className="px-5 py-4">
@@ -246,9 +235,11 @@ export default function Transactions() {
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
+              aria-label="Previous page"
               disabled={safePage === 1}
               onClick={() => setCurrentPage((p) => p - 1)}
-              className="rounded-lg border border-slate-200 p-2 text-slate-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700"
             >
               <ChevronLeft size={17} />
             </button>
@@ -258,9 +249,11 @@ export default function Transactions() {
             </span>
 
             <button
+              type="button"
+              aria-label="Next page"
               disabled={safePage === totalPages || filteredTransactions.length === 0}
               onClick={() => setCurrentPage((p) => p + 1)}
-              className="rounded-lg border border-slate-200 p-2 text-slate-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700"
             >
               <ChevronRight size={17} />
             </button>

@@ -18,13 +18,18 @@ import {
 
 import {
   TrendingUp,
-  TrendingDown,
-  IndianRupee,
+  DollarSign,
   ShoppingCart,
   Users,
   Wallet,
   Download,
 } from "lucide-react";
+import { useSettingsStore } from "../store/settingsStore";
+import {
+  downloadCsv,
+  formatCompactCurrency,
+  formatCurrency,
+} from "../utils/formatters";
 
 // Revenue data
 const analyticsData = {
@@ -73,18 +78,18 @@ const categoryData = [
   { name: "Home", value: 15, color: "#ec4899" },
 ];
 
-const metrics = [
+const metricDefinitions = [
   {
     title: "Total Revenue",
-    value: "₹4,82,940",
+    amount: 482940,
     change: "+12.8%",
     positive: true,
-    icon: IndianRupee,
+    icon: DollarSign,
     description: "Compared to previous period",
   },
   {
     title: "Total Expenses",
-    value: "₹2,18,500",
+    amount: 218500,
     change: "+5.2%",
     positive: false,
     icon: Wallet,
@@ -108,11 +113,11 @@ const metrics = [
   },
 ];
 
-const formatCurrency = (value: number) =>
-  `₹${value.toLocaleString("en-IN")}`;
-
 export default function Analytics() {
   const [period, setPeriod] = useState<"7d" | "30d" | "12m">("12m");
+  const { settings } = useSettingsStore();
+
+  const fmt = (value: number) => formatCurrency(value, settings.currency);
 
   const chartData = analyticsData[period];
 
@@ -135,32 +140,15 @@ export default function Analytics() {
   }, [chartData]);
 
   const exportReport = () => {
-    const headers = ["Period", "Revenue", "Expenses", "Profit"];
-
-    const rows = chartData.map((item) => [
-      item.name,
-      item.revenue,
-      item.expenses,
-      item.revenue - item.expenses,
+    downloadCsv(`insightflow-analytics-${period}.csv`, [
+      ["Period", "Revenue", "Expenses", "Profit"],
+      ...chartData.map((item) => [
+        item.name,
+        item.revenue,
+        item.expenses,
+        item.revenue - item.expenses,
+      ]),
     ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((row) => row.join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], {
-      type: "text/csv;charset=utf-8;",
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = `insightflow-analytics-${period}.csv`;
-    link.click();
-
-    URL.revokeObjectURL(url);
   };
 
   return (
@@ -188,11 +176,12 @@ export default function Analytics() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((metric) => {
+        {metricDefinitions.map((metric) => {
           const Icon = metric.icon;
-          const ChangeIcon = metric.positive
-            ? TrendingUp
-            : TrendingDown;
+          const displayValue =
+            metric.amount !== undefined
+              ? fmt(metric.amount)
+              : metric.value ?? "";
 
           return (
             <div
@@ -210,7 +199,7 @@ export default function Analytics() {
               </div>
 
               <h3 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
-                {metric.value}
+                {displayValue}
               </h3>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -221,7 +210,7 @@ export default function Analytics() {
                       : "text-red-500"
                   }`}
                 >
-                  <ChangeIcon size={14} />
+                  <TrendingUp size={14} />
                   {metric.change}
                 </span>
 
@@ -273,21 +262,21 @@ export default function Analytics() {
           <div>
             <p className="text-xs text-slate-500">Revenue</p>
             <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
-              {formatCurrency(totals.revenue)}
+              {fmt(totals.revenue)}
             </p>
           </div>
 
           <div>
             <p className="text-xs text-slate-500">Expenses</p>
             <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
-              {formatCurrency(totals.expenses)}
+              {fmt(totals.expenses)}
             </p>
           </div>
 
           <div>
             <p className="text-xs text-slate-500">Profit</p>
             <p className="mt-1 text-lg font-bold text-emerald-600 dark:text-emerald-400">
-              {formatCurrency(totals.profit)}
+              {fmt(totals.profit)}
             </p>
           </div>
         </div>
@@ -325,15 +314,17 @@ export default function Analytics() {
               />
 
               <YAxis
-                tickFormatter={(value) => `₹${value / 1000}k`}
+                tickFormatter={(value) =>
+                  formatCompactCurrency(Number(value), settings.currency)
+                }
                 tick={{ fill: "#94a3b8", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
-                width={55}
+                width={58}
               />
 
               <Tooltip
-                formatter={(value) => formatCurrency(Number(value))}
+                formatter={(value) => fmt(Number(value ?? 0))}
                 contentStyle={{
                   borderRadius: "12px",
                   border: "1px solid #e2e8f0",
@@ -395,7 +386,9 @@ export default function Analytics() {
 
                 <XAxis
                   type="number"
-                  tickFormatter={(value) => `₹${value / 1000}k`}
+                  tickFormatter={(value) =>
+                    formatCompactCurrency(Number(value), settings.currency)
+                  }
                   tick={{ fill: "#94a3b8", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
@@ -411,7 +404,7 @@ export default function Analytics() {
                 />
 
                 <Tooltip
-                  formatter={(value) => formatCurrency(Number(value))}
+                  formatter={(value) => fmt(Number(value ?? 0))}
                 />
 
                 <Bar
@@ -511,12 +504,12 @@ export default function Analytics() {
 
         <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
           Your selected reporting period generated{" "}
-          <strong>{formatCurrency(totals.revenue)}</strong> in revenue
+          <strong>{fmt(totals.revenue)}</strong> in revenue
           against expenses of{" "}
-          <strong>{formatCurrency(totals.expenses)}</strong>.
+          <strong>{fmt(totals.expenses)}</strong>.
           Your calculated profit is{" "}
           <strong className="text-emerald-600 dark:text-emerald-400">
-            {formatCurrency(totals.profit)}
+            {fmt(totals.profit)}
           </strong>
           . Use the channel and category breakdowns to understand
           where your sales are coming from.

@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
@@ -6,6 +7,7 @@ import { useThemeStore } from "../store/themeStore";
 
 export default function DashboardLayout() {
   const { darkMode } = useThemeStore();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
     <div
@@ -14,10 +16,13 @@ export default function DashboardLayout() {
       }`}
     >
       <div className="flex min-h-screen">
-        <Sidebar />
+        <Sidebar
+          open={mobileNavOpen}
+          onClose={() => setMobileNavOpen(false)}
+        />
 
         <div className="min-w-0 flex-1">
-          <Navbar />
+          <Navbar onMenuClick={() => setMobileNavOpen(true)} />
 
           <main className="min-h-[calc(100vh-140px)] p-4 sm:p-6 lg:p-8">
             <Outlet />

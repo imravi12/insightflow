@@ -8,47 +8,16 @@ import {
   Save,
   CheckCircle2,
 } from "lucide-react";
-
-const STORAGE_KEY = "insightflow_settings";
-
-interface SettingsData {
-  fullName: string;
-  email: string;
-  company: string;
-  currency: string;
-  timezone: string;
-  emailNotifications: boolean;
-  orderNotifications: boolean;
-  marketingNotifications: boolean;
-}
-
-const defaultSettings: SettingsData = {
-  fullName: "Admin User",
-  email: "admin@insightflow.com",
-  company: "InsightFlow Inc.",
-  currency: "INR",
-  timezone: "Asia/Kolkata",
-  emailNotifications: true,
-  orderNotifications: true,
-  marketingNotifications: false,
-};
-
-function loadSettings(): SettingsData {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-
-    if (saved) {
-      return { ...defaultSettings, ...JSON.parse(saved) };
-    }
-  } catch {
-    // Use default settings if stored data is invalid.
-  }
-
-  return defaultSettings;
-}
+import {
+  useSettingsStore,
+  type CurrencyCode,
+  type SettingsData,
+} from "../store/settingsStore";
 
 export default function Settings() {
-  const [settings, setSettings] = useState<SettingsData>(loadSettings);
+  const { settings: storedSettings, saveSettings: persistSettings } =
+    useSettingsStore();
+  const [settings, setSettings] = useState<SettingsData>(storedSettings);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -70,7 +39,7 @@ export default function Settings() {
   };
 
   const saveSettings = () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    persistSettings(settings);
     setSaved(true);
   };
 
@@ -109,16 +78,22 @@ export default function Settings() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-3">
           {[
-            { icon: User, title: "Account Profile", description: "Personal details" },
-            { icon: Building2, title: "Business Information", description: "Company preferences" },
-            { icon: Bell, title: "Notifications", description: "Alert preferences" },
+            { id: "section-profile", icon: User, title: "Account Profile", description: "Personal details" },
+            { id: "section-business", icon: Building2, title: "Business Information", description: "Company preferences" },
+            { id: "section-notifications", icon: Bell, title: "Notifications", description: "Alert preferences" },
           ].map((item) => {
             const Icon = item.icon;
 
             return (
-              <div
+              <button
+                type="button"
                 key={item.title}
-                className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                onClick={() =>
+                  document
+                    .getElementById(item.id)
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-500/40"
               >
                 <div className="rounded-lg bg-indigo-50 p-3 dark:bg-indigo-500/10">
                   <Icon size={20} className="text-indigo-600 dark:text-indigo-400" />
@@ -129,13 +104,16 @@ export default function Settings() {
                     {item.description}
                   </p>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
 
         <div className="space-y-6 xl:col-span-2">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <section
+            id="section-profile"
+            className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+          >
             <div className="mb-5 flex items-center gap-3">
               <User className="text-indigo-600 dark:text-indigo-400" />
               <div>
@@ -170,7 +148,10 @@ export default function Settings() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <section
+            id="section-business"
+            className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+          >
             <div className="mb-5 flex items-center gap-3">
               <Building2 className="text-indigo-600 dark:text-indigo-400" />
               <div>
@@ -197,7 +178,9 @@ export default function Settings() {
                 <select
                   className={inputClass}
                   value={settings.currency}
-                  onChange={(e) => updateField("currency", e.target.value)}
+                  onChange={(e) =>
+                    updateField("currency", e.target.value as CurrencyCode)
+                  }
                 >
                   <option value="INR">INR - Indian Rupee</option>
                   <option value="USD">USD - US Dollar</option>
@@ -222,7 +205,10 @@ export default function Settings() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <section
+            id="section-notifications"
+            className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+          >
             <div className="mb-5 flex items-center gap-3">
               <Bell className="text-indigo-600 dark:text-indigo-400" />
               <div>
