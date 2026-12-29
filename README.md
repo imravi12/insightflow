@@ -7,6 +7,8 @@ InsightFlow is a responsive SaaS business analytics dashboard built with **React
 
 **Live Application:** [https://insightflows.vercel.app/dashboard](https://insightflows.vercel.app/dashboard)
 
+![InsightFlow Dashboard Preview](./docs/preview.png)
+
 ---
 
 ## Key Features
@@ -77,6 +79,7 @@ npm run dev
 
 ```bash
 npm run lint     # ESLint checks
+npm test         # Vitest unit tests
 npm run build    # TypeScript check + Vite production build
 ```
 
