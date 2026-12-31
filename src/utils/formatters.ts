@@ -39,17 +39,21 @@ export function formatCompactCurrency(
   return `${symbol}${Math.round(value / 1000)}k`;
 }
 
-export function downloadCsv(
-  filename: string,
-  rows: (string | number)[][]
-): void {
-  const csv = rows
+export function buildCsvContent(rows: (string | number)[][]): string {
+  return rows
     .map((row) =>
       row
         .map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`)
         .join(",")
     )
     .join("\n");
+}
+
+export function downloadCsv(
+  filename: string,
+  rows: (string | number)[][]
+): void {
+  const csv = buildCsvContent(rows);
 
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);

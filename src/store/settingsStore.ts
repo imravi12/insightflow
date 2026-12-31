@@ -30,6 +30,23 @@ export const defaultSettings: SettingsData = {
   marketingNotifications: false,
 };
 
+export function mergeSettingsState(
+  persistedState: unknown,
+  currentState: SettingsState
+): SettingsState {
+  const persisted = persistedState as
+    | (Partial<SettingsState> & Partial<SettingsData>)
+    | undefined;
+  if (!persisted) return currentState;
+  const mergedSettings = persisted.settings
+    ? { ...defaultSettings, ...persisted.settings }
+    : { ...defaultSettings, ...persisted };
+  return {
+    ...currentState,
+    settings: mergedSettings,
+  };
+}
+
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
@@ -38,19 +55,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: "insightflow_settings",
-      merge: (persistedState, currentState) => {
-        const persisted = persistedState as
-          | Partial<SettingsState> & Partial<SettingsData>
-          | undefined;
-        if (!persisted) return currentState;
-        const mergedSettings = persisted.settings
-          ? { ...defaultSettings, ...persisted.settings }
-          : { ...defaultSettings, ...persisted };
-        return {
-          ...currentState,
-          settings: mergedSettings,
-        };
-      },
+      merge: mergeSettingsState,
     }
   )
 );

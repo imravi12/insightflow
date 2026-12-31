@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildCsvContent,
   formatCompactCurrency,
   formatCurrency,
   getCurrencySymbol,
@@ -25,5 +26,16 @@ describe("InsightFlow currency formatters", () => {
     expect(formatCompactCurrency(30000, "INR")).toBe("₹30k");
     expect(formatCompactCurrency(12000, "EUR")).toBe("€12k");
     expect(formatCompactCurrency(1400, "GBP")).toBe("£1k");
+  });
+
+  it("escapes quotes and commas in CSV output cleanly", () => {
+    const csv = buildCsvContent([
+      ["Customer", "Notes", "Amount"],
+      ['Acme, "Pro"', 'Say "Hi"', 420],
+    ]);
+
+    expect(csv).toBe(
+      '"Customer","Notes","Amount"\n"Acme, ""Pro""","Say ""Hi""","420"'
+    );
   });
 });
